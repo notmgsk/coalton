@@ -553,6 +553,13 @@
       :location (source:location pattern))
      ctx))
 
+  (:method ((pattern pattern-or) ctx)
+    (values
+     (make-pattern-or
+      :patterns (rename-variables-generic% (pattern-or-patterns pattern) ctx)
+      :location (source:location pattern))
+     ctx))
+
   (:method ((toplevel toplevel-define) ctx)
     (declare (type algo:immutable-map ctx)
              (values toplevel-define algo:immutable-map))

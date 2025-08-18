@@ -32,6 +32,10 @@
    #:pattern-constructor-patterns       ; ACCESSOR
    #:parse-pattern                      ; FUNCTION
    #:pattern-variables                  ; FUNCTION
+
+   #:pattern-or
+   #:make-pattern-or
+   #:pattern-or-patterns
    ))
 
 (in-package #:coalton-impl/parser/pattern)
@@ -93,7 +97,7 @@
   "A pattern that captures the runtime value it matches and binds it to a
 variable.
 
-This is distinct from a a PATTERN-VAR pattern, which matches any
+This is distinct from a PATTERN-VAR pattern, which matches any
 runtime value and binds it to a variable."
   (var     (util:required 'var)     :type pattern-var :read-only t)
   (pattern (util:required 'pattern) :type pattern     :read-only t))
@@ -104,14 +108,32 @@ runtime value and binds it to a variable."
   (name     (util:required 'name)     :type identifier           :read-only t)
   (patterns (util:required 'patterns) :type pattern-list         :read-only t))
 
+(defstruct (pattern-or
+            (:include pattern)
+            (:copier nil))
+  (patterns (util:required 'patterns) :type pattern-list :read-only t))
+
 (defun parse-pattern (form source)
   (declare (type cst:cst form))
 
   (cond
     ((and (cst:consp form)
           (cst:atom (cst:first form))
+          (eq ':or (cst:raw (cst:first form))))
+     (unless (cst:consp (cst:rest form))
+       (parse-error "Invalid pattern"
+                    (note source form "pattern expected")))
+     (let ((patterns
+             (loop :for patterns := (cst:rest form) :then (cst:rest patterns)
+                   :while (cst:consp patterns)
+                   :collect (parse-pattern (cst:first patterns) source))))
+       (make-pattern-or
+        :patterns patterns
+        :location (form-location source form))))
+    ((and (cst:consp form)
+          (cst:atom (cst:first form))
           (eq 'coalton:= (cst:raw (cst:first form))))
-     (let (var pattern) 
+     (let (var pattern)
 
        ;; (=)
        (unless (cst:consp (cst:rest form))
@@ -179,7 +201,7 @@ runtime value and binds it to a variable."
      (make-pattern-constructor
       :name (cst:raw (cst:first form))
       :patterns (loop :for patterns := (cst:rest form) :then (cst:rest patterns)
-                      :while (cst:consp patterns)
+                      :while (cst:consp patterns) :do (format t "~a~%" patterns)
                       :collect (parse-pattern (cst:first patterns) source))
       :location (form-location source form)))))
 
@@ -210,6 +232,10 @@ runtime value and binds it to a variable."
   (:method ((pattern pattern-constructor))
     (declare (values pattern-var-list &optional))
     (pattern-variables-generic% (pattern-constructor-patterns pattern)))
+
+  (:method ((pattern pattern-or))
+    (declare (values pattern-var-list))
+    (pattern-variables-generic% (pattern-or-patterns pattern)))
 
   (:method ((list list))
     (declare (values pattern-var-list))
