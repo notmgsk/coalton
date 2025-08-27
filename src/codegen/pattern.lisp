@@ -29,6 +29,9 @@
    #:pattern-constructor-name           ; ACCESSOR
    #:pattern-constructor-patterns       ; ACCESSOR
    #:pattern-constructor-p              ; FUNCTION
+   #:make-pattern-or
+   #:pattern-or
+   #:pattern-or-patterns
    #:pattern-variables                  ; FUNCTION
    #:patterns-exhaustive-p              ; FUNCTION
    ))
@@ -76,6 +79,11 @@
   (name     (util:required 'name)     :type symbol       :read-only t)
   (patterns (util:required 'patterns) :type pattern-list :read-only t))
 
+(defstruct (pattern-or
+            (:include pattern)
+            (:copier nil))
+  (patterns (util:required 'patterns) :type pattern-list :read-only t))
+
 (defun pattern-variables (pattern)
   (delete-duplicates (pattern-variables-generic% pattern) :test #'eq))
 
@@ -104,7 +112,13 @@
   (:method ((pattern pattern-constructor))
     (declare (values util:symbol-list))
 
-    (mapcan #'pattern-variables-generic% (pattern-constructor-patterns pattern))))
+    (mapcan #'pattern-variables-generic% (pattern-constructor-patterns pattern)))
+
+  (:method ((pattern pattern-or))
+    (declare (values util:symbol-list))
+
+    ;; TODO
+    nil))
 
 ;;;
 ;;; Methods

@@ -201,7 +201,7 @@ runtime value and binds it to a variable."
      (make-pattern-constructor
       :name (cst:raw (cst:first form))
       :patterns (loop :for patterns := (cst:rest form) :then (cst:rest patterns)
-                      :while (cst:consp patterns) :do (format t "~a~%" patterns)
+                      :while (cst:consp patterns)
                       :collect (parse-pattern (cst:first patterns) source))
       :location (form-location source form)))))
 

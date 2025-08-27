@@ -1032,7 +1032,15 @@ Returns a `node'.")
       (make-pattern-constructor
        :type (tc:qualified-ty-type qual-ty)
        :name (tc:pattern-constructor-name pat)
-       :patterns (mapcar #'translate-pattern (tc:pattern-constructor-patterns pat))))))
+       :patterns (mapcar #'translate-pattern (tc:pattern-constructor-patterns pat)))))
+
+  (:method ((pat tc:pattern-or))
+    (let ((qual-ty (tc:pattern-type pat)))
+      (assert (null (tc:qualified-ty-predicates qual-ty)))
+
+      (make-pattern-or
+       :type (tc:qualified-ty-type qual-ty)
+       :patterns (mapcar #'translate-pattern (tc:pattern-or-patterns pat))))))
 
 
 (defun apply-dicts (expr ctx env)

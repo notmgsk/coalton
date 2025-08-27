@@ -39,6 +39,9 @@
    #:pattern-constructor-patterns       ; ACCESSOR
    #:pattern-constructor-p              ; FUNCTION
    #:pattern-variables                  ; FUNCTION
+   #:pattern-or
+   #:pattern-or-patterns
+   #:make-pattern-or
    ))
 
 (in-package #:coalton-impl/typechecker/pattern)
@@ -92,6 +95,11 @@
             (:copier nil))
   (name     (util:required 'name)     :type parser:identifier :read-only t)
   (patterns (util:required 'patterns) :type pattern-list      :read-only t))
+
+(defstruct (pattern-or
+            (:include pattern)
+            (:copier nil))
+  (patterns (util:required 'patterns) :type pattern-list :read-only t))
 
 ;;;
 ;;; Methods
@@ -170,3 +178,11 @@
    :location (pattern-location node)
    :name (pattern-constructor-name node)
    :patterns (tc:apply-substitution subs (pattern-constructor-patterns node))))
+
+(defmethod tc:apply-substitution (subs (node pattern-or))
+  (declare (type tc:substitution-list subs)
+           (values pattern-or &optional))
+  (make-pattern-or
+   ;; TODO location
+   :type (tc:apply-substitution subs (pattern-type node))
+   :patterns (tc:apply-substitution subs (pattern-or-patterns node))))

@@ -1701,7 +1701,7 @@ Returns (VALUES INFERRED-TYPE NODE SUBSTITUTIONS)")
                 :value (parser:pattern-literal-value pat))
                subs)))
         (tc:coalton-internal-type-error ()
-          (tc-error "Type mismatch"
+          (tc-error "Type mismatch!"
                     (tc-note pat "Expected type '~S' but pattern literal has type '~S'"
                              (tc:apply-substitution subs expected-type)
                              (tc:apply-substitution subs ty)))))))
@@ -1718,6 +1718,26 @@ Returns (VALUES INFERRED-TYPE NODE SUBSTITUTIONS)")
       :type (tc:qualify nil expected-type)
       :location (source:location pat))
      subs))
+
+  (:method ((pat parser:pattern-or) expected-type subs env)
+    (declare (type tc:ty expected-type)
+             (type tc:substitution-list subs)
+             (type tc-env env)
+             (values tc:ty pattern-or tc:substitution-list))
+    (let* ((ty expected-type)
+           (stuffs
+             (loop :for pattern :in (parser:pattern-or-patterns pat)
+                   :collect (multiple-value-bind (ty_ pattern_ subs_)
+                                (infer-pattern-type pattern ty subs env)
+                              (setf subs subs_)
+                              (setf ty ty_)
+                              pattern_))))
+      (values
+       ty
+       (make-pattern-or
+        :type (tc:qualify nil ty)
+        :patterns stuffs)
+       subs)))
 
   (:method ((pat parser:pattern-constructor) expected-type subs env)
     (declare (type tc:ty expected-type)

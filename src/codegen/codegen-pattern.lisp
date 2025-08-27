@@ -38,6 +38,15 @@ EXPR-TYPE, returning (VALUES PREDICATE BINDINGS BINDING-TYPES).")
        (cons (tc:lisp-type expr-type env)
              binding-types))))
 
+  (:method ((pattern pattern-or) expr expr-type env)
+    (let ((predicates
+            (loop :for pattern :in (pattern-or-patterns pattern)
+                  :collect (nth-value 0 (codegen-pattern pattern expr expr-type env)))))
+      (values
+       `(or ,@predicates)
+       nil
+       nil)))
+
   (:method ((pattern pattern-literal) expr expr-type env)
     (declare (ignore expr-type env))
     (values
